@@ -32,7 +32,7 @@ Cite: M.-J. Wu, J.-S. R. Jang, J.-L. Chen, "Wafer Map Failure Pattern Recognitio
 
 **Macro-F1 = 0.83**, accuracy 0.88. Scratch is the weakest class (recall 0.45), then Loc and Donut. These patterns overlap spatially with other classes and have few samples.
 
-![Confusion matrix](02_confusion_matrix.png.png)
+![Confusion matrix](02_confusion_matrix.png)
 ### Yield-loss Pareto
 Edge-Ring wafers are 5.6% of labeled wafers (9,680 of 172,950) but account for **16.0% of all failed dies**, the largest share among classified patterns. Wafers with no recognizable pattern ("none") hold 66.5% of failed dies and represent background random loss.
 
