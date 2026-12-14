@@ -36,7 +36,7 @@ Cite: M.-J. Wu, J.-S. R. Jang, J.-L. Chen, "Wafer Map Failure Pattern Recognitio
 ### Yield-loss Pareto
 Edge-Ring wafers are 5.6% of labeled wafers (9,680 of 172,950) but account for **16.0% of all failed dies**, the largest share among classified patterns. Wafers with no recognizable pattern ("none") hold 66.5% of failed dies and represent background random loss.
 
-![Pareto](04_yield_loss_pareto.png.png)
+![Pareto](04_yield_loss_pareto.png)
 
 ### Yield models
 Fitted to mean yield versus die area across 63 die-size groups (at least 200 pattern-free wafers each).
@@ -49,7 +49,7 @@ Fitted to mean yield versus die area across 63 die-size groups (at least 200 pat
 
 The small alpha indicates strongly clustered defects. The negative binomial fit is only modestly better than Poisson in RMSE.
 
-![Yield fit](05_yield_model_fit.png.png)
+![Yield fit](05_yield_model_fit.png)
 
 ### SPC (highest-volume product, 715 lots)
 - Lot-mean yield 0.809; control limits 0.787 to 0.831.
@@ -57,7 +57,7 @@ The small alpha indicates strongly clustered defects. The negative binomial fit 
 - Overall spread is 2.4 times the short-term (moving-range) spread (sigma 0.0178 vs 0.0073), indicating drift across the lot sequence.
 - Against an **assumed** lower limit of 0.85: Cpk = -1.86, Ppk = -0.77 (negative because the mean lies below that limit). The limit is a placeholder, not a real specification, so these values illustrate the method and are not a capability claim.
 
-![SPC](06_spc_imr_chart.png.png)
+![SPC](06_spc_imr_chart.png)
 
 ## Assumptions and limitations
 - **Die area is estimated**: 300 mm wafer, 3 mm edge exclusion, die area = usable wafer area / dies per wafer. Absolute D0 values are therefore approximate.
