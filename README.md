@@ -1,81 +1,56 @@
-# Wafer Map Defect Classification and Yield Modeling (WM-811K)
+## Upgrade: duplicate audit and CNN comparison
 
-Python pipeline on the public WM-811K wafer map dataset: pattern classification, yield-loss analysis, yield-model fitting (defect density) and SPC.
+Notebook: `wafer_upgrade.ipynb`. It checks the benchmark for duplicate wafer maps and compares the Random Forest against a small CNN on the same lot-wise split.
 
-**Dataset:** WM-811K (LSWMD), 811,457 wafer maps, of which 172,950 carry a failure-pattern label. Wafer maps use codes 0 = no die, 1 = passing die, 2 = failing die.
-Cite: M.-J. Wu, J.-S. R. Jang, J.-L. Chen, "Wafer Map Failure Pattern Recognition and Similarity Ranking for Large-Scale Data Sets," IEEE Trans. Semiconductor Manufacturing, vol. 28, no. 1, pp. 1-12, 2015. The dataset is not included in this repo; get it from Kaggle (`qingyi/wm811k-wafer-map`).
+### Method
+1. Every labeled wafer map is hashed (shape plus die values); identical maps are flagged as duplicates and only the first copy is kept.
+2. The Random Forest is evaluated with and without duplicates. "Leaked" means a test map that is identical to a training map even though the lots differ.
+3. A small CNN (3 convolution blocks with batch normalization, class-weighted loss, random flips and 90-degree rotations, 20 epochs) is trained on 32 x 32 versions of the maps (3 channels: no die, pass, fail) using the same de-duplicated lot-wise split as the Random Forest. The test set was not used for tuning.
 
-## Pipeline
-
-1. Load and clean: keep labeled wafers, compute per-wafer die counts and yield.
-2. Features (24 per wafer): failure density, radial ring densities, angular sector densities, failure centroid offset, radial spread, connected-cluster statistics, Radon-transform statistics.
-3. Classifier: Random Forest (300 trees, balanced class weights). Train/test split is **by lot**, so no lot appears in both sets.
-4. Yield-loss Pareto by failure pattern.
-5. Yield models (Poisson, Murphy, negative binomial) fitted on wafers with no systematic pattern.
-6. SPC: I-MR chart on lot-mean yield, Cpk and Ppk.
-
-## Results
-
-### Classification (9 classes, lot-wise test split, 7,175 wafers)
-
-| Class | F1 |
+### Duplicate audit
+| | Count |
 |---|---|
-| Edge-Ring | 0.97 |
-| Center | 0.95 |
-| Near-full | 0.95 |
-| none | 0.91 |
-| Random | 0.88 |
-| Edge-Loc | 0.84 |
-| Donut | 0.74 |
-| Loc | 0.70 |
-| Scratch | 0.56 |
+| Labeled wafers | 172,950 |
+| Unique maps | 169,698 |
+| Duplicate copies | 3,252 (1.88%) |
+| Maps with conflicting labels | 14 |
 
-**Macro-F1 = 0.83**, accuracy 0.88. Scratch is the weakest class (recall 0.45), then Loc and Donut. These patterns overlap spatially with other classes and have few samples.
+![Duplicates by class](01_duplicates_by_class.png)
 
-![Confusion matrix](outputs/02_confusion_matrix.png)
-
-### Yield-loss Pareto
-Edge-Ring wafers are 5.6% of labeled wafers (9,680 of 172,950) but account for **16.0% of all failed dies**, the largest share among classified patterns. Wafers with no recognizable pattern ("none") hold 66.5% of failed dies and represent background random loss.
-
-![Pareto](outputs/04_yield_loss_pareto.png)
-
-### Yield models
-Fitted to mean yield versus die area across 63 die-size groups (at least 200 pattern-free wafers each).
-
-| Model | D0 (defects/cm²) | Other | RMSE |
+### Effect on the Random Forest
+| | Test wafers | Leaked test maps | Macro-F1 |
 |---|---|---|---|
-| Poisson | 0.108 | | 0.0345 |
-| Murphy | 0.109 | | 0.0344 |
-| Negative binomial | 0.260 | alpha = 0.069 | 0.0307 |
+| With duplicates | 7,175 | 35 (0.5%) | 0.832 |
+| Without duplicates | 7,635 | 0 | 0.838 |
 
-The small alpha indicates strongly clustered defects. The negative binomial fit is only modestly better than Poisson in RMSE.
+Leakage is very small. The two rows use different train/test splits (different test sets), so the 0.006 difference in macro-F1 is within split-to-split variation and should not be read as an improvement from removing duplicates.
 
-![Yield fit](outputs/05_yield_model_fit.png)
+### Random Forest vs CNN (same de-duplicated split)
+| Class | Random Forest F1 | CNN F1 |
+|---|---|---|
+| Center | 0.955 | 0.939 |
+| Donut | 0.796 | 0.880 |
+| Edge-Loc | 0.810 | 0.825 |
+| Edge-Ring | 0.967 | 0.968 |
+| Loc | 0.705 | 0.679 |
+| Near-full | 0.973 | 0.962 |
+| Random | 0.896 | 0.796 |
+| Scratch | 0.525 | 0.487 |
+| none | 0.917 | 0.826 |
+| **Macro-F1** | **0.838** | **0.818** |
 
-### SPC (highest-volume product, 715 lots)
-- Lot-mean yield 0.809; control limits 0.787 to 0.831.
-- 164 of 715 lots (22.9%) outside control limits.
-- Overall spread is 2.4 times the short-term (moving-range) spread (sigma 0.0178 vs 0.0073), indicating drift across the lot sequence.
-- Against an **assumed** lower limit of 0.85: Cpk = -1.86, Ppk = -0.77 (negative because the mean lies below that limit). The limit is a placeholder, not a real specification, so these values illustrate the method and are not a capability claim.
+The two models are comparable overall. The CNN is better on Donut and slightly better on Edge-Loc; the Random Forest is better on Random and "none". Scratch is the weakest class for both; a possible reason is that resizing to 32 x 32 blurs thin lines, which was not tested.
 
-![SPC](outputs/06_spc_imr_chart.png)
+![F1 comparison](02_rf_vs_nn_f1.png)
+![CNN confusion matrix](03_nn_confusion_matrix.png)
 
-## Assumptions and limitations
-- **Die area is estimated**: 300 mm wafer, 3 mm edge exclusion, die area = usable wafer area / dies per wafer. Absolute D0 values are therefore approximate.
-- Die count per wafer is used as a proxy for product. Products differ in process maturity, which the yield fit does not separate.
-- WM-811K has no timestamps. Lots are ordered by lot number as a stand-in for time, so SPC findings show variation across lot numbers, not confirmed time drift.
-- The classifier was trained and evaluated on a class-balanced sample (4,000 of 147,431 "none" wafers plus all pattern wafers). In real production data "none" dominates, so precision on defect classes would be lower.
-- WM-811K contains duplicate wafer maps. A lot-wise split removes lot overlap but does not remove identical maps across lots; de-duplication is a planned improvement.
+### Limitations of this comparison
+- One run, one split and one random seed, with no confidence intervals. Differences of about 0.02 in macro-F1 may not be significant, and rare classes (Near-full, Donut) have very few test samples.
+- Only exact duplicates are detected; near-duplicates (for example rotated copies) are not.
+- The CNN was not tuned (fixed 20 epochs, 32 x 32 input), and the evaluation sample is class-balanced as in the first project.
+- The 14 maps with conflicting labels indicate some label noise in the dataset.
 
-## Reproduce
-1. Open a Kaggle notebook with the WM-811K dataset attached (CPU only).
-2. Import `wafer_project.ipynb` and run all cells (several minutes).
-3. Plots and `results.json` are written to `outputs/`.
-
-## Tools
-Python, pandas, NumPy, SciPy, scikit-learn, scikit-image, Matplotlib.
-
-## Next steps
-- Remove duplicate wafer maps before splitting.
-- Add a CNN baseline and compare against the Random Forest.
-- Replace the yield series in the SPC section with parametric data (SRAM SNM, ring-oscillator frequency) and a spec-derived limit.
+### Next steps
+- Repeat with several seeds or lot-wise cross-validation and report mean and spread.
+- Try a higher input resolution to see whether Scratch improves.
+- Detect rotated and mirrored near-duplicates.
