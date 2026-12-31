@@ -1,0 +1,11 @@
+,RandomForest_F1,CNN (PyTorch)_F1
+Center,0.9545,0.9388
+Donut,0.7964,0.88
+Edge-Loc,0.8096,0.8249
+Edge-Ring,0.9673,0.9679
+Loc,0.705,0.6788
+Near-full,0.973,0.962
+Random,0.8958,0.7956
+Scratch,0.5254,0.4867
+none,0.9174,0.826
+MACRO,0.8383,0.8179
