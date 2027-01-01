@@ -15,7 +15,9 @@ Notebook: `wafer_upgrade.ipynb`. It checks the benchmark for duplicate wafer map
 | Duplicate copies | 3,252 (1.88%) |
 | Maps with conflicting labels | 14 |
 
+
 ![Duplicates by class](01_duplicates_by_class.png)
+
 
 ### Effect on the Random Forest
 | | Test wafers | Leaked test maps | Macro-F1 |
@@ -42,6 +44,8 @@ Leakage is very small. The two rows use different train/test splits (different t
 The two models are comparable overall. The CNN is better on Donut and slightly better on Edge-Loc; the Random Forest is better on Random and "none". Scratch is the weakest class for both; a possible reason is that resizing to 32 x 32 blurs thin lines, which was not tested.
 
 ![F1 comparison](02_rf_vs_nn_f1.png)
+
+
 ![CNN confusion matrix](03_nn_confusion_matrix.png)
 
 ### Limitations of this comparison
